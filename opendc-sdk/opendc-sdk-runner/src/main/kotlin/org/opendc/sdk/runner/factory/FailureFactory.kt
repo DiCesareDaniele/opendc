@@ -37,6 +37,7 @@ import org.opendc.sdk.model.failure.LogNormalDistributionSpec
 import org.opendc.sdk.model.failure.NoFailureSpec
 import org.opendc.sdk.model.failure.NormalDistributionSpec
 import org.opendc.sdk.model.failure.ParetoDistributionSpec
+import org.opendc.sdk.model.failure.PhasedFailureSpec
 import org.opendc.sdk.model.failure.PrefabFailureSpec
 import org.opendc.sdk.model.failure.TraceBasedFailureSpec
 import org.opendc.sdk.model.failure.UniformDistributionSpec
@@ -46,6 +47,8 @@ import org.opendc.sdk.model.failure.loader.startingAt
 import org.opendc.sdk.model.resource.ResourceReference
 import org.opendc.simulator.compute.service.ComputeService
 import org.opendc.simulator.failure.models.Failure
+import org.opendc.simulator.failure.models.Phase
+import org.opendc.simulator.failure.models.PhaseBasedFailureModel
 import org.opendc.simulator.failure.models.SampleBasedFailureModel
 import org.opendc.simulator.failure.models.TraceBasedFailureModel
 import java.nio.file.Path
@@ -84,6 +87,18 @@ internal fun FailureModelSpec.toEngine(
         }
         is PrefabFailureSpec -> prefabName.toCustomSpec().toSampleBasedModel(context, clock, service, random)
         is CustomFailureSpec -> toSampleBasedModel(context, clock, service, random)
+        is PhasedFailureSpec -> {
+            val phases = this.phases.map {
+                val rng = Well19937c(random.nextLong())
+                Phase(
+                    it.duration,
+                    it.failures.interArrival.toSampler(rng),
+                    it.failures.duration.toSampler(rng),
+                    it.failures.hostFraction.toSampler(rng)
+                )
+            }
+            PhaseBasedFailureModel(context, clock, service, random, phases, repeat)
+        }
     }
 
 private fun CustomFailureSpec.toSampleBasedModel(
