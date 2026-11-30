@@ -62,6 +62,7 @@ public class ComputeService(
     private val scheduler: ComputeScheduler,
     quantum: Duration = Duration.ofMillis(1),
     private val maxNumFailures: Int = 10,
+    public val failureTracker: HostFailureTracker,
 ) : AutoCloseable, CarbonReceiver {
     // ==================================================================================
     // Fields
@@ -77,8 +78,6 @@ public class ComputeService(
      * The [Pacer] used to pace the scheduling requests.
      */
     private val pacer = Pacer(dispatcher, quantum.toMillis()) { doSchedule() }
-    
-    public val failureTracker: HostFailureTracker = HostFailureTracker()
 
     /**
      * A flag to indicate that the service is closed.
