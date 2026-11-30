@@ -62,7 +62,7 @@ public class ComputeService(
     private val scheduler: ComputeScheduler,
     quantum: Duration = Duration.ofMillis(1),
     private val maxNumFailures: Int = 10,
-    public val failureTracker: HostFailureTracker,
+    public val failureTracker: HostFailureTracker = HostFailureTracker(),
 ) : AutoCloseable, CarbonReceiver {
     // ==================================================================================
     // Fields

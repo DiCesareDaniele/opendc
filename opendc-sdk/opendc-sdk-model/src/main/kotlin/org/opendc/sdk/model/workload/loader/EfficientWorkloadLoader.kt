@@ -66,7 +66,7 @@ import kotlin.math.roundToInt
 public class EfficientWorkloadLoader(
     private val pathToFile: File,
     private val submissionTime: String? = null,
-    private val checkpointStrategy: CheckpointStrategy?,
+    private val checkpointStrategy: CheckpointStrategy? = null,
     private val scalingPolicy: ScalingPolicy = NoDelayScaling(),
     private val deferAll: Boolean = false,
 ) : WorkloadLoader(submissionTime) {

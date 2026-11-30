@@ -46,7 +46,7 @@ public fun setupComputeService(
     scheduler: (ProvisioningContext) -> ComputeScheduler,
     schedulingQuantum: Duration = Duration.ofMillis(1),
     maxNumFailures: Int = 10,
-    failureTracker: HostFailureTracker,
+    failureTracker: HostFailureTracker = HostFailureTracker(),
 ): ProvisioningStep {
     return ComputeServiceProvisioningStep(serviceDomain, scheduler, schedulingQuantum, maxNumFailures, failureTracker)
 }
