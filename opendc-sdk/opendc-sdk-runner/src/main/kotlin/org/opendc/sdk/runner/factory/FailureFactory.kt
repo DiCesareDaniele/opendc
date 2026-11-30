@@ -46,6 +46,7 @@ import org.opendc.sdk.model.failure.loader.FailureTraceLoader
 import org.opendc.sdk.model.failure.loader.startingAt
 import org.opendc.sdk.model.resource.ResourceReference
 import org.opendc.simulator.compute.service.ComputeService
+import org.opendc.simulator.compute.service.HostFailureTracker
 import org.opendc.simulator.failure.models.Failure
 import org.opendc.simulator.failure.models.Phase
 import org.opendc.simulator.failure.models.PhaseBasedFailureModel
@@ -70,6 +71,7 @@ import org.opendc.simulator.failure.models.FailureModel as EngineFailureModel
  */
 internal fun FailureModelSpec.toEngine(
     context: CoroutineContext,
+    failureTracker: HostFailureTracker,
     clock: InstantSource,
     service: ComputeService,
     random: RandomGenerator,
@@ -79,14 +81,14 @@ internal fun FailureModelSpec.toEngine(
         NoFailureSpec -> null
         is TraceBasedFailureSpec -> {
             val failures = FailureTraceLoader(resolve(source).toFile()).load(startPoint)
-            TraceBasedFailureModel(context, clock, service, random, failures, repeat)
+            TraceBasedFailureModel(context, failureTracker, clock, service, random, failures, repeat)
         }
         is InlineTraceBasedFailureSpec -> {
             val engineFailures = failures.map { Failure(it.interval, it.duration, it.intensity) }
-            TraceBasedFailureModel(context, clock, service, random, engineFailures.startingAt(startPoint), repeat)
+            TraceBasedFailureModel(context, failureTracker, clock, service, random, engineFailures.startingAt(startPoint), repeat)
         }
-        is PrefabFailureSpec -> prefabName.toCustomSpec().toSampleBasedModel(context, clock, service, random)
-        is CustomFailureSpec -> toSampleBasedModel(context, clock, service, random)
+        is PrefabFailureSpec -> prefabName.toCustomSpec().toSampleBasedModel(context, failureTracker, clock, service, random)
+        is CustomFailureSpec -> toSampleBasedModel(context, failureTracker, clock, service, random)
         is PhasedFailureSpec -> {
             val phases = this.phases.map {
                 val rng = Well19937c(random.nextLong())
@@ -97,12 +99,13 @@ internal fun FailureModelSpec.toEngine(
                     it.failures.hostFraction.toSampler(rng)
                 )
             }
-            PhaseBasedFailureModel(context, clock, service, random, phases, repeat)
+            PhaseBasedFailureModel(context, failureTracker, clock, service, random, phases, repeat)
         }
     }
 
 private fun CustomFailureSpec.toSampleBasedModel(
     context: CoroutineContext,
+    failureTracker: HostFailureTracker,
     clock: InstantSource,
     service: ComputeService,
     random: RandomGenerator,
@@ -110,6 +113,7 @@ private fun CustomFailureSpec.toSampleBasedModel(
     val rng = Well19937c(random.nextLong())
     return SampleBasedFailureModel(
         context,
+        failureTracker,
         clock,
         service,
         random,

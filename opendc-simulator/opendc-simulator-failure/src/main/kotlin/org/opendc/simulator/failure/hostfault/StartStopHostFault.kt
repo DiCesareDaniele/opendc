@@ -26,12 +26,14 @@ import kotlinx.coroutines.delay
 import org.opendc.common.units.TimeDelta
 import org.opendc.simulator.compute.infrastructure.SimHost
 import org.opendc.simulator.compute.service.ComputeService
+import org.opendc.simulator.compute.service.HostFailureTracker
 
 /**
  * A type of [HostFault] where the hosts are stopped and recover after a given amount of time.
  */
 public class StartStopHostFault(
     private val service: ComputeService,
+    private val failureTracker: HostFailureTracker,
 ) : HostFault(service) {
     override suspend fun apply(
         victims: List<SimHost>,
@@ -43,6 +45,9 @@ public class StartStopHostFault(
 
             val snapshots = tasks.map { it.virtualMachine!!.snapshot }
             host.fail()
+            
+            service.hostsAvailable
+            failureTracker.recordHostFail(now, host)
 
             for ((task, snapshot) in tasks.zip(snapshots)) {
                 service.rescheduleTask(task, snapshot)
@@ -53,6 +58,8 @@ public class StartStopHostFault(
 
         for (host in victims) {
             host.recover()
+
+            failureTracker.recordHostActive(now, host)
         }
     }
 

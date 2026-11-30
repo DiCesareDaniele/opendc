@@ -1,15 +1,35 @@
 
 package org.opendc.simulator.compute.workload.checkpoint;
 
+import org.opendc.simulator.compute.service.HostFailureTracker;
+
 public class AdaptiveCheckpointStrategy implements CheckpointStrategy {
-    private long priorCheckpointInterval;
+
+    public enum AdaptiveModel {
+        YOUNG,
+        DALY
+    }
+
+    private final AdaptiveModel model;
     private final long checkpointDuration;
+
+    private final long windowSize = 12 * 60 * 60 * 1000;
+    private final long priorMtbf = 1 * 60 * 60 * 1000;
+    private final long minInterval = 60 * 1000;
+    private final long maxInterval = 6 * 60 * 60 * 1000;
 
     private boolean firstCheckpoint = true;
 
-    public AdaptiveCheckpointStrategy(long priorCheckpointInterval, long checkpointDuration) {
-        this.priorCheckpointInterval = priorCheckpointInterval;
+    private final HostFailureTracker failureTracker;
+
+    public AdaptiveCheckpointStrategy(
+        AdaptiveModel model,
+        long checkpointDuration,
+        HostFailureTracker failureTracker
+    ) {
+        this.model = model;
         this.checkpointDuration = checkpointDuration;
+        this.failureTracker = failureTracker;
     }
 
     @Override
@@ -19,25 +39,40 @@ public class AdaptiveCheckpointStrategy implements CheckpointStrategy {
 
     @Override
     public long nextCheckpoint(long now) {
+        long interval = checkpointInterval(now);
+
         if (firstCheckpoint) {
             firstCheckpoint = false;
-            return now + this.priorCheckpointInterval;
+            return now + interval;
         }
 
-        return now + checkpointInterval() + checkpointDuration;
+        return now + interval + checkpointDuration;
     }
 
-    private long checkpointInterval() {
-        // TODO: Daly
-        return (long)young();
+    private long checkpointInterval(long now) {
+        return switch (model) {
+            case AdaptiveModel.YOUNG -> (long)young(now);
+            case AdaptiveModel.DALY -> (long)daly(now);
+        };
     }
 
-    private double young() {
-        double mtbf = meanTimeBetweenFailures();
-        return Math.sqrt(2.0 * mtbf * checkpointDuration);
+    private double young(long now) {
+        double mtbf = estimatedMtbf(now);
+        double delta = checkpointDuration;
+        double interval = Math.sqrt(2.0 * mtbf * delta);
+        return Math.min(maxInterval, Math.max(minInterval, interval));
     }
 
-    private double meanTimeBetweenFailures() {
-        return 1.0;
+    private double daly(long now) {
+        double mtbf = estimatedMtbf(now);
+        double delta = checkpointDuration;
+        double interval = Math.sqrt(2.0 * mtbf * delta) - delta;
+        return Math.min(maxInterval, Math.max(minInterval, interval));
+    }
+
+    private double estimatedMtbf(long now) {
+        double hostMtbf = failureTracker.estimatedMtbf(now, windowSize, priorMtbf);
+        // TODO: divide by number of hosts using this task (how can we get this value)
+        return hostMtbf;
     }
 }

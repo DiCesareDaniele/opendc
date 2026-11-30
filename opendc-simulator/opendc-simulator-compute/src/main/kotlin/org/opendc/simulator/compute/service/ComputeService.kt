@@ -77,6 +77,8 @@ public class ComputeService(
      * The [Pacer] used to pace the scheduling requests.
      */
     private val pacer = Pacer(dispatcher, quantum.toMillis()) { doSchedule() }
+    
+    public val failureTracker: HostFailureTracker = HostFailureTracker()
 
     /**
      * A flag to indicate that the service is closed.
@@ -250,6 +252,7 @@ public class ComputeService(
 
         if (host.state == HostState.UP) {
             availableHosts.add(host)
+            failureTracker.recordHostActive(clock.millis(), host)
         }
 
         scheduler.addHost(host)
@@ -262,6 +265,7 @@ public class ComputeService(
     public fun removeHost(host: SimHost) {
         if (_hosts.remove(host)) {
             availableHosts.remove(host)
+            failureTracker.recordHostFail(clock.millis(), host)
             scheduler.removeHost(host)
             host.removeListener(hostListener)
         }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.delay
 import org.apache.commons.math3.distribution.RealDistribution
 import org.opendc.common.units.TimeDelta
 import org.opendc.simulator.compute.service.ComputeService
+import org.opendc.simulator.compute.service.HostFailureTracker
 import java.time.InstantSource
 import java.util.random.RandomGenerator
 import kotlin.coroutines.CoroutineContext
@@ -21,12 +22,13 @@ public data class Phase(
 
 public class PhaseBasedFailureModel(
     context: CoroutineContext,
+    failureTracker: HostFailureTracker,
     clock: InstantSource,
     service: ComputeService,
     random: RandomGenerator,
     private val phases: List<Phase>,
     private val repeat: Boolean = true,
-) : FailureModel(context, clock, service, random) {
+) : FailureModel(context, failureTracker, clock, service, random) {
     override suspend fun runInjector() {
         // Repeating an empty list would loop forever without suspending, stalling the simulation
         if (phases.isEmpty()) {
