@@ -61,10 +61,10 @@ class WorkloadLoaderTest {
         val checkpointModelSpec = StaticCheckpointSpec()
 
         val resourcePath = resourceScope.resolve(workloadSpec.source)
-        val workload = workloadSpec.loadTrace(resourcePath, checkpointModelSpec).toList()
+        val workload = workloadSpec.loadTrace(resourcePath, org.opendc.simulator.compute.service.HostFailureTracker(), checkpointModelSpec).toList()
 
         val efficientResourcePath = resourceScope.resolve(efficientWorkloadSpec.source)
-        val efficientWorkload = efficientWorkloadSpec.loadTrace(efficientResourcePath, checkpointModelSpec).toList()
+        val efficientWorkload = efficientWorkloadSpec.loadTrace(efficientResourcePath, org.opendc.simulator.compute.service.HostFailureTracker(), checkpointModelSpec).toList()
 
         assertTrue(workload.isNotEmpty(), "The workload should not be empty")
         assertEquals(workload.size, efficientWorkload.size, "The two loaders should return the same number of tasks")

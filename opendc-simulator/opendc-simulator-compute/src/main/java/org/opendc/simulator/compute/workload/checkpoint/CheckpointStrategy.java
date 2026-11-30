@@ -7,4 +7,11 @@ public interface CheckpointStrategy {
     long checkpointDuration();
 
     long nextCheckpoint(long now);
+
+    /**
+     * Return a copy of this strategy in its initial state.
+     * A strategy keeps state (first checkpoint, scaled interval), while one instance is shared by all tasks of a workload.
+     * Every CheckpointNode should thus work on its own copy.
+     */
+    CheckpointStrategy fresh();
 }

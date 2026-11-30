@@ -35,6 +35,7 @@ import org.opendc.simulator.flow.graph.FlowNode;
 public class CheckpointNode extends FlowNode {
     private WorkloadNode workload;
 
+    private CheckpointStrategy strategy;
     private long nextCheckpoint;
     private long startOfInterval;
 
@@ -52,12 +53,14 @@ public class CheckpointNode extends FlowNode {
             return Long.MAX_VALUE;
         }
 
-        if (this.nextCheckpoint == 0) {
-            CheckpointStrategy strategy = workload.getCheckpointStrategy();
-            if (strategy == null) {
+        if (this.strategy == null) {
+            CheckpointStrategy shared = workload.getCheckpointStrategy();
+            if (shared == null) {
                 return Long.MAX_VALUE;
             }
-            this.nextCheckpoint = strategy.nextCheckpoint(this.startOfInterval);
+            // The strategy of the workload is shared by all its tasks and restarts, so this node works on its own copy
+            this.strategy = shared.fresh();
+            this.nextCheckpoint = this.strategy.nextCheckpoint(this.startOfInterval);
         }
 
         // Interval not completed
@@ -67,11 +70,7 @@ public class CheckpointNode extends FlowNode {
 
         workload.makeSnapshot(now);
 
-        CheckpointStrategy strategy = workload.getCheckpointStrategy();
-        if (strategy == null) {
-            return Long.MAX_VALUE;
-        }
-        this.nextCheckpoint = strategy.nextCheckpoint(now);
+        this.nextCheckpoint = this.strategy.nextCheckpoint(now);
         return this.nextCheckpoint;
     }
 

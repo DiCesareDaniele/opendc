@@ -257,17 +257,37 @@ private fun JsonElement.toSdkFailureModel(): JsonObject {
     }
 }
 
+private val NO_CHECKPOINT = buildJsonObject { put("type", JsonPrimitive("none")) }
+
 /**
+ * A legacy checkpoint model has no discriminator: `null` means no checkpointing and an object is a static
+ * (fixed interval) model. A `type` is accepted as well, so the adaptive model can be used from a legacy experiment.
+ *
  * Checkpoint intervals and durations already counted milliseconds, which is exactly what a bare number
  * means to an SDK `TimeDelta`, so the numbers cross over untouched.
  */
-private fun JsonElement.toSdkCheckpointModel(): JsonElement {
-    if (this is JsonNull) return JsonNull
+private fun JsonElement.toSdkCheckpointModel(): JsonObject {
+    if (this is JsonNull) return NO_CHECKPOINT
     val legacy = asObject("a checkpoint model")
-    return buildJsonObject {
-        rename(legacy, from = "checkpointInterval", to = "interval")
-        rename(legacy, from = "checkpointDuration", to = "duration")
-        rename(legacy, from = "checkpointIntervalScaling", to = "intervalScaling")
+    return when (val type = legacy.stringAt("type") ?: "static") {
+        "none", "no" -> NO_CHECKPOINT
+        "static" ->
+            buildJsonObject {
+                put("type", JsonPrimitive("static"))
+                rename(legacy, from = "checkpointInterval", to = "interval")
+                rename(legacy, from = "checkpointDuration", to = "duration")
+                rename(legacy, from = "checkpointIntervalScaling", to = "intervalScaling")
+            }
+        "adaptive" ->
+            buildJsonObject {
+                put("type", JsonPrimitive("adaptive"))
+                keep(legacy, "model")
+                rename(legacy, from = "checkpointDuration", to = "duration")
+            }
+        else ->
+            throw LegacyFormatException(
+                "unknown legacy checkpoint model '$type' (expected one of none, static, adaptive)",
+            )
     }
 }
 

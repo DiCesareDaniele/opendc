@@ -33,6 +33,11 @@ public class AdaptiveCheckpointStrategy implements CheckpointStrategy {
     }
 
     @Override
+    public CheckpointStrategy fresh() {
+        return new AdaptiveCheckpointStrategy(model, checkpointDuration, failureTracker);
+    }
+
+    @Override
     public long checkpointDuration() {
         return checkpointDuration;
     }
