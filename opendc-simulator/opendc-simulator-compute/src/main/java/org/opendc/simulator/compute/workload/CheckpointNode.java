@@ -25,6 +25,7 @@ package org.opendc.simulator.compute.workload;
 import java.util.List;
 import java.util.Map;
 import org.jetbrains.annotations.NotNull;
+import org.opendc.simulator.compute.workload.checkpoint.CheckpointStrategy;
 import org.opendc.simulator.flow.graph.FlowEdge;
 import org.opendc.simulator.flow.graph.FlowNode;
 
@@ -33,20 +34,15 @@ import org.opendc.simulator.flow.graph.FlowNode;
  */
 public class CheckpointNode extends FlowNode {
     private WorkloadNode workload;
-    private long checkpointInterval;
-    private final long checkpointDuration;
-    private final double checkpointIntervalScaling;
 
+    private long nextCheckpoint;
     private long startOfInterval;
 
     public CheckpointNode(@NotNull WorkloadNode workload) {
         super(workload.getEngine());
 
-        this.checkpointInterval = workload.getCheckpointInterval();
-        this.checkpointDuration = workload.getCheckpointDuration();
-        this.checkpointIntervalScaling = workload.getCheckpointIntervalScaling();
         this.workload = workload;
-
+        this.nextCheckpoint = 0;
         this.startOfInterval = this.clock.millis();
     }
 
@@ -56,23 +52,27 @@ public class CheckpointNode extends FlowNode {
             return Long.MAX_VALUE;
         }
 
-        long passedTime = now - startOfInterval;
-        long remainingTime = this.checkpointInterval - passedTime;
+        if (this.nextCheckpoint == 0) {
+            CheckpointStrategy strategy = workload.getCheckpointStrategy();
+            if (strategy == null) {
+                return Long.MAX_VALUE;
+            }
+            this.nextCheckpoint = strategy.nextCheckpoint(this.startOfInterval);
+        }
 
         // Interval not completed
-        if (remainingTime > 0) {
-            return now + remainingTime;
+        if (now < this.nextCheckpoint) {
+            return this.nextCheckpoint;
         }
 
         workload.makeSnapshot(now);
 
-        // start new fragment
-        this.startOfInterval = now;
-
-        // Scale the interval time between checkpoints based on the provided scaling
-        this.checkpointInterval = (long) (this.checkpointInterval * this.checkpointIntervalScaling);
-
-        return now + this.checkpointInterval + this.checkpointDuration;
+        CheckpointStrategy strategy = workload.getCheckpointStrategy();
+        if (strategy == null) {
+            return Long.MAX_VALUE;
+        }
+        this.nextCheckpoint = strategy.nextCheckpoint(now);
+        return this.nextCheckpoint;
     }
 
     public void start() {

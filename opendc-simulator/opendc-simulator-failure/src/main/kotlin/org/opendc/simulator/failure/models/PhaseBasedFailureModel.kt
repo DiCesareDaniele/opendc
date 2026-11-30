@@ -55,9 +55,11 @@ public class PhaseBasedFailureModel(
                     // Round up to at least 1 ms so every failure advances the simulation clock, even when its interval is 0
                     val durationSample = max(0.0, durationSampler.sample())
                     val faultDuration = max(1L, (durationSample * 3.6e6).toLong())
-                    fault.apply(victims, TimeDelta.ofMs(faultDuration))
                     
-                    val elapsed = clock.millis() - startAt
+                    val now = clock.millis()
+                    fault.apply(victims, now, TimeDelta.ofMs(faultDuration))
+                    
+                    val elapsed = now - startAt
                 } while (elapsed < dt)
             }
         } while (repeat)

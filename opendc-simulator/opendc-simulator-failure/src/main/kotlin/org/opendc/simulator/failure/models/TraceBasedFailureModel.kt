@@ -58,7 +58,7 @@ public class TraceBasedFailureModel(
 
                 val victims = victimSelector.select(hosts, failure.failureIntensity)
 
-                fault.apply(victims, failure.failureDuration)
+                fault.apply(victims, clock.millis(), failure.failureDuration)
             }
         } while (repeat)
     }

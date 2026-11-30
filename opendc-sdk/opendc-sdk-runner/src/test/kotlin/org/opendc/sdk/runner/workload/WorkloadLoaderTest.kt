@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.opendc.sdk.model.checkpoint.CheckpointModelSpec
+import org.opendc.sdk.model.checkpoint.StaticCheckpointSpec
 import org.opendc.sdk.model.resource.NamedReference
 import org.opendc.sdk.model.workload.EfficientTraceWorkloadSpec
 import org.opendc.sdk.model.workload.TraceWorkloadSpec
@@ -57,7 +58,7 @@ class WorkloadLoaderTest {
                 sampleFraction = 1.0,
             )
 
-        val checkpointModelSpec = CheckpointModelSpec()
+        val checkpointModelSpec = StaticCheckpointSpec()
 
         val resourcePath = resourceScope.resolve(workloadSpec.source)
         val workload = workloadSpec.loadTrace(resourcePath, checkpointModelSpec).toList()

@@ -35,6 +35,7 @@ public class StartStopHostFault(
 ) : HostFault(service) {
     override suspend fun apply(
         victims: List<SimHost>,
+        now: Long,
         faultDuration: TimeDelta,
     ) {
         for (host in victims) {

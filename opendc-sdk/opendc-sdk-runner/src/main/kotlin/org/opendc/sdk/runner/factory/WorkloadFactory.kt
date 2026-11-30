@@ -22,7 +22,6 @@
 
 package org.opendc.sdk.runner.factory
 
-import org.opendc.common.units.TimeDelta
 import org.opendc.common.units.Timestamp
 import org.opendc.sdk.model.checkpoint.CheckpointModelSpec
 import org.opendc.sdk.model.resource.ResourceReference
@@ -40,6 +39,7 @@ import org.opendc.simulator.compute.workload.trace.TraceFragment
 import org.opendc.simulator.compute.workload.trace.scaling.NoDelayScaling
 import org.opendc.simulator.compute.workload.trace.scaling.PerfectScaling
 import org.opendc.simulator.core.ResourceType
+import toStrategy
 import java.nio.file.Path
 import java.util.ArrayDeque
 import java.util.Queue
@@ -53,7 +53,7 @@ import org.opendc.simulator.compute.workload.trace.scaling.ScalingPolicy as Engi
  * already handed off.
  */
 public fun WorkloadSpec.toSimTasks(
-    checkpoint: CheckpointModelSpec?,
+    checkpoint: CheckpointModelSpec,
     resolve: (ResourceReference) -> Path,
 ): Queue<SimTask> =
     when (this) {
@@ -69,15 +69,13 @@ public fun WorkloadSpec.toSimTasks(
 
 public fun TraceWorkloadSpec.loadTrace(
     path: Path,
-    checkpoint: CheckpointModelSpec?,
+    checkpoint: CheckpointModelSpec,
 ): Queue<SimTask> =
     ArrayDeque(
         ComputeWorkloadLoader(
             path.toFile(),
             submissionTime,
-            checkpoint.interval(),
-            checkpoint.duration(),
-            checkpoint.scaling(),
+            checkpoint.toStrategy(),
             scalingPolicy.toEngine(),
             deferAll,
         ).sampleByLoad(sampleFraction),
@@ -85,15 +83,13 @@ public fun TraceWorkloadSpec.loadTrace(
 
 public fun EfficientTraceWorkloadSpec.loadTrace(
     path: Path,
-    checkpoint: CheckpointModelSpec?,
+    checkpoint: CheckpointModelSpec,
 ): Queue<SimTask> =
     ArrayDeque(
         EfficientWorkloadLoader(
             path.toFile(),
             submissionTime,
-            checkpoint.interval(),
-            checkpoint.duration(),
-            checkpoint.scaling(),
+            checkpoint.toStrategy(),
             scalingPolicy.toEngine(),
             deferAll,
         ).sampleByLoad(sampleFraction),
@@ -101,7 +97,7 @@ public fun EfficientTraceWorkloadSpec.loadTrace(
 
 public fun TaskSpec.toSimTask(
     scaling: EngineScalingPolicy,
-    checkpoint: CheckpointModelSpec?,
+    checkpoint: CheckpointModelSpec,
 ): SimTask {
     val engineFragments =
         ArrayList(
@@ -141,9 +137,7 @@ public fun TaskSpec.toSimTask(
             gpuMemoryUsagesArray,
             maxCpuUsage,
             maxGpuUsage,
-            checkpoint.interval().toMsLong(),
-            checkpoint.duration().toMsLong(),
-            checkpoint.scaling(),
+            checkpoint.toStrategy(),
             scaling,
             id,
             usedResources,
@@ -171,9 +165,3 @@ private fun ScalingPolicySpec.toEngine(): EngineScalingPolicy =
         ScalingPolicySpec.NoDelay -> NoDelayScaling()
         ScalingPolicySpec.Perfect -> PerfectScaling()
     }
-
-private fun CheckpointModelSpec?.interval(): TimeDelta = this?.interval ?: TimeDelta.zero
-
-private fun CheckpointModelSpec?.duration(): TimeDelta = this?.duration ?: TimeDelta.zero
-
-private fun CheckpointModelSpec?.scaling(): Double = this?.intervalScaling ?: 1.0

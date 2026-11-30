@@ -22,10 +22,20 @@
 
 package org.opendc.sdk.model.checkpoint
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.opendc.common.units.TimeDelta
 import org.opendc.sdk.model.validation.Validatable
 import org.opendc.sdk.model.validation.ValidationIssue
+
+@Serializable
+public sealed interface CheckpointModelSpec : Validatable {
+    override fun validate(): List<ValidationIssue> = emptyList()
+}
+
+@Serializable
+@SerialName("none")
+public data object NoCheckpointSpec : CheckpointModelSpec
 
 /**
  * Configuration for periodic checkpointing of running tasks.
@@ -37,15 +47,36 @@ import org.opendc.sdk.model.validation.ValidationIssue
  * @property intervalScaling Multiplier applied to [interval] after each checkpoint.
  */
 @Serializable
-public data class CheckpointModelSpec(
+@SerialName("static")
+public data class StaticCheckpointSpec(
     public val interval: TimeDelta = TimeDelta.ofHours(1),
     public val duration: TimeDelta = TimeDelta.ofMin(5),
     public val intervalScaling: Double = 1.0,
-) : Validatable {
+) : CheckpointModelSpec {
     override fun validate(): List<ValidationIssue> =
         buildList {
             if (interval.value <= 0.0) add(ValidationIssue("interval", "must be greater than zero"))
             if (duration.value <= 0.0) add(ValidationIssue("duration", "must be greater than zero"))
             if (intervalScaling <= 0.0) add(ValidationIssue("intervalScaling", "must be greater than zero"))
+        }
+}
+
+@Serializable
+public enum class AdaptiveModel {
+    @SerialName("young")
+    YOUNG,
+    @SerialName("daly")
+    DALY
+}
+
+@Serializable
+@SerialName("adaptive")
+public data class AdaptiveCheckpointSpec(
+    public val model: AdaptiveModel = AdaptiveModel.DALY,
+    public val duration: TimeDelta = TimeDelta.ofMin(5),
+) : CheckpointModelSpec {
+    override fun validate(): List<ValidationIssue> =
+        buildList {
+            if (duration.value <= 0.0) add(ValidationIssue("duration", "must be greater than zero"))
         }
 }
