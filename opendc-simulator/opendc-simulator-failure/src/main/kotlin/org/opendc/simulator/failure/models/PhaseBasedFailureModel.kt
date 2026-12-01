@@ -40,16 +40,20 @@ public class PhaseBasedFailureModel(
 
                 val phaseEndAt = clock.millis() + duration.toMsLong()
 
-                while (clock.millis() < phaseEndAt) {
+                while (true) {
+                    val now = clock.millis()
+
+                    if (now >= phaseEndAt) {
+                        break
+                    }
                     val iatSample = max(0.0, iatSampler.sample())
                     val intervalDuration = (iatSample * 3.6e6).roundToLong()
 
                     // Handle long overflow
-                    if (clock.millis() + intervalDuration <= 0) {
+                    if (now + intervalDuration <= 0) {
                         return
                     }
 
-                    val now = clock.millis()
                     if (now + intervalDuration > phaseEndAt) {
                         val remainingMs = max(0L, phaseEndAt - now)
                         if (remainingMs > 0L) {
@@ -60,7 +64,8 @@ public class PhaseBasedFailureModel(
 
                     delay(intervalDuration.milliseconds)
 
-                    if (clock.millis() >= phaseEndAt) {
+                    val faultTime = clock.millis()
+                    if (faultTime >= phaseEndAt) {
                         break
                     }
 
@@ -71,8 +76,7 @@ public class PhaseBasedFailureModel(
                     val durationSample = max(0.0, durationSampler.sample())
                     val faultDuration = max(1L, (durationSample * 3.6e6).toLong())
 
-                    val now = clock.millis()
-                    fault.apply(victims, now, TimeDelta.ofMs(faultDuration))
+                    fault.apply(victims, faultTime, TimeDelta.ofMs(faultDuration))
                 }
             }
         } while (repeat)
