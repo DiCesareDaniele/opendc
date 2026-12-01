@@ -24,6 +24,10 @@ internal fun CheckpointModelSpec.toStrategy(
             AdaptiveCheckpointStrategy(
                 model,
                 duration.toMsLong(),
+                windowSize.toMsLong(),
+                priorMtbf.toMsLong(),
+                minInterval.toMsLong(),
+                maxInterval.toMsLong(),
                 failureTracker)
         }
     }

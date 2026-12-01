@@ -74,9 +74,17 @@ public enum class AdaptiveModel {
 public data class AdaptiveCheckpointSpec(
     public val model: AdaptiveModel = AdaptiveModel.DALY,
     public val duration: TimeDelta = TimeDelta.ofMin(5),
+    public val windowSize: TimeDelta = TimeDelta.ofDays(1),
+    public val priorMtbf: TimeDelta = TimeDelta.ofHours(6),
+    public val minInterval: TimeDelta = TimeDelta.ofMin(1),
+    public val maxInterval: TimeDelta = TimeDelta.ofHours(6),
 ) : CheckpointModelSpec {
     override fun validate(): List<ValidationIssue> =
         buildList {
             if (duration.value <= 0.0) add(ValidationIssue("duration", "must be greater than zero"))
+            if (windowSize.value <= 0.0) add(ValidationIssue("windowSize", "must be greater than zero"))
+            if (priorMtbf.value <= 0.0) add(ValidationIssue("priorMtbf", "must be greater than zero"))
+            if (minInterval.value <= 0.0) add(ValidationIssue("minInterval", "must be greater than zero"))
+            if (maxInterval.value <= 0.0) add(ValidationIssue("maxInterval", "must be greater than zero"))
         }
 }

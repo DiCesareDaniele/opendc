@@ -5,7 +5,7 @@ import org.opendc.simulator.compute.infrastructure.SimHost
 import java.util.ArrayDeque
 
 public class HostFailureTracker(
-    private val maxWindowSize: Long = TimeDelta.ofHours(12).toMsLong(),
+    private val maxWindowSize: Long = TimeDelta.ofDays(2).toMsLong(),
 ) {
     private data class Slice(val start: Long, val end: Long, val activeHosts: Int)
 
@@ -28,7 +28,7 @@ public class HostFailureTracker(
         lastUpdate = now
         evictExpired(now)
     }
-    
+
     private fun flushSliceUpTo(now: Long) {
         val prev = lastUpdate ?: return
         if (now > prev && activeHostIds.isNotEmpty()) {

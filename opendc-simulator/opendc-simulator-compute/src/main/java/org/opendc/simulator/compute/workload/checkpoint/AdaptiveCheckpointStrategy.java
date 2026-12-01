@@ -13,10 +13,10 @@ public class AdaptiveCheckpointStrategy implements CheckpointStrategy {
     private final AdaptiveModel model;
     private final long checkpointDuration;
 
-    private final long windowSize = 12 * 60 * 60 * 1000;
-    private final long priorMtbf = 1 * 60 * 60 * 1000;
-    private final long minInterval = 60 * 1000;
-    private final long maxInterval = 6 * 60 * 60 * 1000;
+    private final long windowSize;
+    private final long priorMtbf;
+    private final long minInterval;
+    private final long maxInterval;
 
     private boolean firstCheckpoint = true;
 
@@ -25,10 +25,18 @@ public class AdaptiveCheckpointStrategy implements CheckpointStrategy {
     public AdaptiveCheckpointStrategy(
         AdaptiveModel model,
         long checkpointDuration,
+        long windowSize,
+        long priorMtbf,
+        long minInterval,
+        long maxInterval,
         HostFailureTracker failureTracker
     ) {
         this.model = model;
         this.checkpointDuration = checkpointDuration;
+        this.windowSize = windowSize;
+        this.priorMtbf = priorMtbf;
+        this.minInterval = minInterval;
+        this.maxInterval = maxInterval;
         this.failureTracker = failureTracker;
     }
 
@@ -51,7 +59,15 @@ public class AdaptiveCheckpointStrategy implements CheckpointStrategy {
 
     @Override
     public CheckpointStrategy copy() {
-        return new AdaptiveCheckpointStrategy(model, checkpointDuration, failureTracker);
+        return new AdaptiveCheckpointStrategy(
+            model,
+            checkpointDuration,
+            windowSize,
+            priorMtbf,
+            minInterval,
+            maxInterval,
+            failureTracker
+        );
     }
 
     private long checkpointInterval(long now) {
