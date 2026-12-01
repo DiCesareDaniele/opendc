@@ -52,9 +52,9 @@ public class StartStopHostFault(
             }
         }
 
-        val recoveryTime = now + faultDuration.toMsLong()
-        delay(recoveryTime)
+        delay(faultDuration.toMsLong())
 
+        val recoveryTime = now + faultDuration.toMsLong()
         for (host in victims) {
             host.recover()
             failureTracker.recordHostActive(recoveryTime, host)
