@@ -37,10 +37,10 @@ public class PhaseBasedFailureModel(
 
         do {
             for ((duration, iatSampler, durationSampler, nohSampler) in phases) {
-                val dt = duration.toMsLong()
-                val startAt = clock.millis()
 
-                do {
+                val phaseEndAt = clock.millis() + duration.toMsLong()
+
+                while (clock.millis() < phaseEndAt) {
                     val iatSample = max(0.0, iatSampler.sample())
                     val intervalDuration = (iatSample * 3.6e6).roundToLong()
 
@@ -49,7 +49,20 @@ public class PhaseBasedFailureModel(
                         return
                     }
 
+                    val now = clock.millis()
+                    if (now + intervalDuration > phaseEndAt) {
+                        val remainingMs = max(0L, phaseEndAt - now)
+                        if (remainingMs > 0L) {
+                            delay(remainingMs.milliseconds)
+                        }
+                        break
+                    }
+
                     delay(intervalDuration.milliseconds)
+
+                    if (clock.millis() >= phaseEndAt) {
+                        break
+                    }
 
                     val numberOfHosts = min(1.0, max(0.0, nohSampler.sample()))
                     val victims = victimSelector.select(hosts, numberOfHosts)
@@ -57,12 +70,10 @@ public class PhaseBasedFailureModel(
                     // Round up to at least 1 ms so every failure advances the simulation clock, even when its interval is 0
                     val durationSample = max(0.0, durationSampler.sample())
                     val faultDuration = max(1L, (durationSample * 3.6e6).toLong())
-                    
+
                     val now = clock.millis()
                     fault.apply(victims, now, TimeDelta.ofMs(faultDuration))
-                    
-                    val elapsed = now - startAt
-                } while (elapsed < dt)
+                }
             }
         } while (repeat)
     }

@@ -49,6 +49,11 @@ public class AdaptiveCheckpointStrategy implements CheckpointStrategy {
         return now + interval + checkpointDuration;
     }
 
+    @Override
+    public CheckpointStrategy copy() {
+        return new AdaptiveCheckpointStrategy(model, checkpointDuration, failureTracker);
+    }
+
     private long checkpointInterval(long now) {
         return switch (model) {
             case AdaptiveModel.YOUNG -> (long)young(now);

@@ -45,8 +45,6 @@ public class StartStopHostFault(
 
             val snapshots = tasks.map { it.virtualMachine!!.snapshot }
             host.fail()
-            
-            service.hostsAvailable
             failureTracker.recordHostFail(now, host)
 
             for ((task, snapshot) in tasks.zip(snapshots)) {
@@ -54,12 +52,12 @@ public class StartStopHostFault(
             }
         }
 
-        delay(faultDuration.toMsLong())
+        val recoveryTime = now + faultDuration.toMsLong()
+        delay(recoveryTime)
 
         for (host in victims) {
             host.recover()
-
-            failureTracker.recordHostActive(now, host)
+            failureTracker.recordHostActive(recoveryTime, host)
         }
     }
 

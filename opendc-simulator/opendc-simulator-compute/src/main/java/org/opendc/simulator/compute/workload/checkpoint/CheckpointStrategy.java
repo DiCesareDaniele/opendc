@@ -7,4 +7,6 @@ public interface CheckpointStrategy {
     long checkpointDuration();
 
     long nextCheckpoint(long now);
+
+    CheckpointStrategy copy();
 }

@@ -114,7 +114,9 @@ public class TraceWorkloadNode extends WorkloadNode implements FlowConsumer {
         this.workload = workload;
         // We assume checkpointDuration does not change over time
         // This might change in the future in which case we would need to change TraceWorkloadNode
-        this.checkpointDuration = workload.checkpointStrategy().checkpointDuration();
+        this.checkpointDuration = workload.checkpointStrategy() != null
+                ? workload.checkpointStrategy().checkpointDuration()
+                : 0L;
         this.scalingPolicy = workload.getScalingPolicy();
         this.taskId = workload.getTaskId();
 

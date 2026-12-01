@@ -34,6 +34,7 @@ import org.opendc.simulator.flow.graph.FlowNode;
  */
 public class CheckpointNode extends FlowNode {
     private WorkloadNode workload;
+    private CheckpointStrategy strategy;
 
     private long nextCheckpoint;
     private long startOfInterval;
@@ -42,6 +43,7 @@ public class CheckpointNode extends FlowNode {
         super(workload.getEngine());
 
         this.workload = workload;
+        this.strategy = null;
         this.nextCheckpoint = 0;
         this.startOfInterval = this.clock.millis();
     }
@@ -52,12 +54,13 @@ public class CheckpointNode extends FlowNode {
             return Long.MAX_VALUE;
         }
 
-        if (this.nextCheckpoint == 0) {
-            CheckpointStrategy strategy = workload.getCheckpointStrategy();
-            if (strategy == null) {
+        if (this.strategy == null) {
+            CheckpointStrategy template = workload.getCheckpointStrategy();
+            if (template == null) {
                 return Long.MAX_VALUE;
             }
-            this.nextCheckpoint = strategy.nextCheckpoint(this.startOfInterval);
+            this.strategy = template.copy();
+            this.nextCheckpoint = this.strategy.nextCheckpoint(this.startOfInterval);
         }
 
         // Interval not completed
@@ -67,11 +70,7 @@ public class CheckpointNode extends FlowNode {
 
         workload.makeSnapshot(now);
 
-        CheckpointStrategy strategy = workload.getCheckpointStrategy();
-        if (strategy == null) {
-            return Long.MAX_VALUE;
-        }
-        this.nextCheckpoint = strategy.nextCheckpoint(now);
+        this.nextCheckpoint = this.strategy.nextCheckpoint(now);
         return this.nextCheckpoint;
     }
 
@@ -83,6 +82,7 @@ public class CheckpointNode extends FlowNode {
         this.closeNode();
 
         this.workload = null;
+        this.strategy = null;
     }
 
     @Override
